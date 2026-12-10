@@ -59,6 +59,10 @@ canvas.gl,#stage img{position:absolute;inset:0;width:100%;height:100%;display:bl
 </style>
 </head>
 <body>
+<audio id="bgMusic" preload="auto" loop playsinline>
+  <source src="vidssavecom-meditation-monoman_3SBzeAyj.mp3.mpeg" type="audio/mpeg">
+</audio>
+
 <div id="wrap"><div id="stage">
   <img id="fb" alt="Reception invitation for Pearl with Dhruvi, Wednesday 20 January 2027, 6:00 PM, Tajpuri, Himatnagar, Sabarkantha" src="card.jpg">
   <canvas class="gl" id="gl"></canvas>
@@ -178,11 +182,19 @@ tick();setInterval(tick,1000);
 var ac,master,mute=false;
 function chime(){if(!ac||mute)return;var n=[523.25,587.33,659.25,783.99,880][(Math.random()*5)|0],o=ac.createOscillator(),o2=ac.createOscillator(),g=ac.createGain(),g2=ac.createGain(),tt=ac.currentTime;o.frequency.value=n;o2.frequency.value=n*2.76;g2.gain.value=.25;g.gain.setValueAtTime(0,tt);g.gain.linearRampToValueAtTime(.09,tt+.01);g.gain.exponentialRampToValueAtTime(.0001,tt+2.6);o.connect(g);o2.connect(g2);g2.connect(g);g.connect(master);o.start(tt);o2.start(tt);o.stop(tt+2.7);o2.stop(tt+2.7);}
 function startAudio(){try{ac=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'playback'});master=ac.createGain();master.gain.value=.5;master.connect(ac.destination);setTimeout(function(){[130.81,196,261.63].forEach(function(f,i){var o=ac.createOscillator(),g=ac.createGain(),l=ac.createOscillator(),lg=ac.createGain();o.frequency.value=f;g.gain.value=[.05,.035,.02][i];l.frequency.value=.15+i*.07;lg.gain.value=g.gain.value*.5;l.connect(lg);lg.connect(g.gain);o.connect(g);g.connect(master);o.start();l.start();});chime();setInterval(chime,2600);},1200);}catch(e){}}
-document.getElementById('snd').addEventListener('click',function(){mute=!mute;if(master)master.gain.value=mute?0:.5;this.textContent=mute?'🔇 Sound off':'🔔 Sound on';});
+document.getElementById('snd').addEventListener('click',function(){
+  var bgMusic=document.getElementById('bgMusic');
+  mute=!mute;
+  if(bgMusic)bgMusic.muted=mute;
+  if(master)master.gain.value=mute?0:.5;
+  this.textContent=mute?'🔇 Sound off':'🔔 Sound on';
+});
 
 // ---- open invitation
 document.getElementById('openBtn').addEventListener('click',function(){
-  var sp=document.getElementById('splash');sp.classList.add('go');startAudio();
+  var sp=document.getElementById('splash');sp.classList.add('go');
+  var bgMusic=document.getElementById('bgMusic');
+  if(bgMusic){bgMusic.volume=0.45;bgMusic.play().catch(function(){});}
   setTimeout(function(){stage.classList.add('open');on=true;rs=performance.now();document.getElementById('bar').classList.add('show');},1900);
   setTimeout(function(){sp.style.display='none';},3600);
   for(var i=0;i<40;i++){var p=mk(true);p.x=innerWidth*D*Math.random();p.y=-Math.random()*H*.5;p.vy*=2;P.push(p);}
