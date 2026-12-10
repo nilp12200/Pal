@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -74,7 +73,7 @@ canvas.gl,#stage img{position:absolute;inset:0;width:100%;height:100%;display:bl
   <button id="snd">🔔 Sound on</button><button id="loc">📍 View Location</button>
 </div>
 
-<div id="sheet"><b>Venue</b><span>Tajpuri, Himatnagar, Sabarkantha, 383001</span><a id="app" class="big" href="geo:0,0?q=Tajpuri%2C%20Himatnagar%2C%20Sabarkantha%2C%20383001">Open in Maps app</a><div class="row"><a href="https://www.google.com/maps/search/?api=1&query=Tajpuri+Himatnagar+Sabarkantha+383001" target="_blank" rel="noopener noreferrer">Google Maps</a><a href="https://maps.apple.com/?q=Tajpuri%20Himatnagar%20Sabarkantha%20383001" target="_blank" rel="noopener noreferrer">Apple Maps</a></div><span class="note">If a button does nothing, copy the map link and paste it in Safari or Chrome.</span><div class="row"><button id="cp">Copy address</button><button id="cpl">Copy map link</button><button id="cl">Close</button></div></div>
+<div id="sheet"><b>Venue</b><span>Tajpuri, Himatnagar, Sabarkantha, 383001</span><a id="app" class="big" href="geo:0,0?q=Tajpuri%2C%20Himatnagar%2C%20Sabarkantha%2C%20383001">Open in Maps app</a><div class="row"><a id="gmp" href="#" target="_blank" rel="noopener noreferrer">Google Maps</a><a id="apl" href="#" target="_blank" rel="noopener noreferrer">Apple Maps</a></div><span class="note">If a button does nothing, copy the map link and paste it in Safari or Chrome.</span><div class="row"><button id="cp">Copy address</button><button id="cpl">Copy map link</button><button id="cl">Close</button></div></div>
 
 <canvas id="fx"></canvas>
 
@@ -178,15 +177,12 @@ function tick(){var df=target-Date.now();if(df<0)df=0;
   document.getElementById('m').textContent=Math.floor(df%36e5/6e4);document.getElementById('s').textContent=Math.floor(df%6e4/1e3);}
 tick();setInterval(tick,1000);
 
-// ---- soft ambient sound
-var ac,master,mute=false;
-function chime(){if(!ac||mute)return;var n=[523.25,587.33,659.25,783.99,880][(Math.random()*5)|0],o=ac.createOscillator(),o2=ac.createOscillator(),g=ac.createGain(),g2=ac.createGain(),tt=ac.currentTime;o.frequency.value=n;o2.frequency.value=n*2.76;g2.gain.value=.25;g.gain.setValueAtTime(0,tt);g.gain.linearRampToValueAtTime(.09,tt+.01);g.gain.exponentialRampToValueAtTime(.0001,tt+2.6);o.connect(g);o2.connect(g2);g2.connect(g);g.connect(master);o.start(tt);o2.start(tt);o.stop(tt+2.7);o2.stop(tt+2.7);}
-function startAudio(){try{ac=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'playback'});master=ac.createGain();master.gain.value=.5;master.connect(ac.destination);setTimeout(function(){[130.81,196,261.63].forEach(function(f,i){var o=ac.createOscillator(),g=ac.createGain(),l=ac.createOscillator(),lg=ac.createGain();o.frequency.value=f;g.gain.value=[.05,.035,.02][i];l.frequency.value=.15+i*.07;lg.gain.value=g.gain.value*.5;l.connect(lg);lg.connect(g.gain);o.connect(g);g.connect(master);o.start();l.start();});chime();setInterval(chime,2600);},1200);}catch(e){}}
+// ---- sound on/off (music file)
+var mute=false;
 document.getElementById('snd').addEventListener('click',function(){
   var bgMusic=document.getElementById('bgMusic');
   mute=!mute;
   if(bgMusic)bgMusic.muted=mute;
-  if(master)master.gain.value=mute?0:.5;
   this.textContent=mute?'🔇 Sound off':'🔔 Sound on';
 });
 
@@ -203,13 +199,22 @@ document.getElementById('openBtn').addEventListener('click',function(){
 // ---- location panel
 var sheet=document.getElementById('sheet');
 var ua=navigator.userAgent,isIos=/iPad|iPhone|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),isAnd=/Android/.test(ua),appA=document.getElementById('app'),mq='Tajpuri%2C%20Himatnagar%2C%20Sabarkantha%2C%20383001';
-if(isIos){appA.href='https://maps.apple.com/?q='+mq;appA.target='_blank';appA.rel='noopener noreferrer';}else if(isAnd)appA.href='geo:0,0?q='+mq;else appA.style.display='none';
+
+// >>> PUT THE VENUE COORDINATES HERE (example: var LAT='23.5979',LNG='72.9631';)
+var LAT='',LNG='';
+var gUrl='https://www.google.com/maps/search/?api=1&query='+(LAT&&LNG?LAT+','+LNG:'Tajpuri+Himatnagar+Sabarkantha+383001');
+var apl=document.getElementById('apl');
+if(LAT&&LNG)apl.href='https://maps.apple.com/?ll='+LAT+','+LNG+'&q=Tajpuri';else apl.style.display='none';
+document.getElementById('gmp').href=gUrl;
+if(isIos){appA.href=gUrl;appA.target='_blank';appA.rel='noopener noreferrer';}
+else if(isAnd)appA.href=(LAT&&LNG)?'geo:'+LAT+','+LNG+'?q='+LAT+','+LNG+'(Tajpuri)':'geo:0,0?q='+mq;
+else appA.style.display='none';
 appA.addEventListener('click',function(e){if(!isIos)return;var w=null;try{w=window.open(appA.href,'_blank');}catch(x){}if(w){e.preventDefault();return;}try{window.top.location.href=appA.href;e.preventDefault();}catch(x){}});
 document.getElementById('loc').addEventListener('click',function(){sheet.classList.add('on');});
 document.getElementById('cl').addEventListener('click',function(){sheet.classList.remove('on');});
 function copyText(t,b){function ok(){b.textContent='Copied ✓';}function fb(){var a=document.createElement('textarea');a.value=t;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();try{document.execCommand('copy');ok();}catch(x){}a.remove();}try{navigator.clipboard.writeText(t).then(ok,fb);}catch(e){fb();}}
 document.getElementById('cp').addEventListener('click',function(){copyText('Tajpuri, Himatnagar, Sabarkantha, 383001',this);});
-document.getElementById('cpl').addEventListener('click',function(){copyText('https://www.google.com/maps/search/?api=1&query=Tajpuri+Himatnagar+Sabarkantha+383001',this);});
+document.getElementById('cpl').addEventListener('click',function(){copyText(gUrl,this);});
 
 document.getElementById('openBtn').disabled=false;
 })();},30);});});
